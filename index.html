@@ -1,7 +1,7 @@
 <!DOCTYPE html><html dir="rtl" lang="ar"><head>
   <base target="_top">
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0d5c46">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -792,6 +792,16 @@
       .section-card table, #result table { width: max-content; min-width: 100%; }
       .rg table, #dscTable { width: max-content; min-width: 100%; }
     }
+
+    /* stop an overflowing element from making the browser zoom the page out */
+    html { overflow-x: hidden; overflow-x: clip; }
+    body { overflow-x: hidden; overflow-x: clip; position: relative; }
+
+    /* sign-in screen: always exactly the screen, nothing from Google may stick out */
+    #gate { width: 100%; height: 100%; height: 100dvh; overflow: hidden; }
+    #gbtn { width: 100%; max-width: 100%; overflow: hidden; }
+    #gbtn iframe, #gbtn > div { max-width: 100% !important; }
+    #credential_picker_container, #credential_picker_iframe { max-width: 100vw !important; }
   </style>
 </head>
 <body>
@@ -2345,8 +2355,8 @@
     const t0 = Date.now();
     (function wait() {
       if (window.google && google.accounts && google.accounts.id) {
-        google.accounts.id.initialize({ client_id: CFG.CLIENT_ID, callback: onCred, auto_select: true });
-        google.accounts.id.renderButton(document.getElementById('gbtn'), { theme: 'filled_blue', size: 'large', locale: 'ar' });
+        google.accounts.id.initialize({ client_id: CFG.CLIENT_ID, callback: onCred, auto_select: true, use_fedcm_for_prompt: true });
+        google.accounts.id.renderButton(document.getElementById('gbtn'), { theme: 'filled_blue', size: 'large', locale: 'ar', width: 260 });
         if (!started) google.accounts.id.prompt();
       } else if (Date.now() - t0 < 15000) setTimeout(wait, 150);
       else say('تعذر تحميل خدمة تسجيل الدخول من Google. تحقق من الاتصال ثم أعد تحميل الصفحة', true);
@@ -2364,4 +2374,22 @@
 </script>
 
 
+<script>
+// Diagnostic: open the site with #debug at the end of the address to see why the page is not fitting.
+(function () {
+  if (location.hash !== '#debug') return;
+  window.addEventListener('load', function () { setTimeout(function () {
+    var w = window.innerWidth, bad = [];
+    document.querySelectorAll('body *').forEach(function (el) {
+      var r = el.getBoundingClientRect();
+      if (r.width && (r.right > w + 2 || r.left < -2) && getComputedStyle(el).display !== 'none') bad.push(el.tagName + (el.id ? '#' + el.id : '') + (el.className && typeof el.className === 'string' ? '.' + el.className.split(' ')[0] : '') + ' L' + Math.round(r.left) + ' R' + Math.round(r.right));
+    });
+    var d = document.createElement('pre');
+    d.style.cssText = 'position:fixed;z-index:99999;left:4px;right:4px;bottom:4px;max-height:50vh;overflow:auto;margin:0;padding:8px;background:#111;color:#0f0;font:12px/1.5 monospace;direction:ltr;text-align:left;white-space:pre-wrap';
+    d.textContent = 'innerWidth=' + w + '  screen.width=' + screen.width + '  dpr=' + devicePixelRatio + '  scrollWidth=' + document.documentElement.scrollWidth +
+      '\nvisualViewport.scale=' + (window.visualViewport ? visualViewport.scale.toFixed(2) : 'n/a') + '\nUA=' + navigator.userAgent + '\noverflowing: ' + (bad.slice(0, 8).join(' | ') || 'none');
+    document.body.appendChild(d);
+  }, 2500); });
+})();
+</script>
 </body></html>
